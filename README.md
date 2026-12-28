@@ -1,7 +1,7 @@
 # juandelagua.com
 
 Sitio de **Juan del Agua**: consultor de IA y marketing para empresas y pymes en Chile.
-Astro: páginas de marketing pre-generadas (estáticas) + servidor Node para las rutas dinámicas. Docker, pensado para EasyPanel.
+Astro: páginas de marketing pre-generadas (estáticas) + servidor para las rutas dinámicas. Se despliega en EasyPanel (Docker, Node) o en Cloudflare Workers.
 
 ## Trabajar en local
 
@@ -161,6 +161,38 @@ Para probar la imagen en tu PC (con Docker Desktop abierto):
 docker build -t juandelagua-web .
 docker run --rm -p 8080:4321 --env-file .env juandelagua-web   # http://localhost:8080
 ```
+
+## Desplegar en Cloudflare
+
+El mismo repo sirve para los dos destinos. En Cloudflare la entrada es `deploy/worker.ts` y la configuración `cloudflare.config.ts`;
+el reparto entre dominio principal y comunidad (`deploy/hosts.mjs`) y el aviso de artículos (`deploy/blog-notify.mjs`) son compartidos.
+
+**1. Versión de prueba (no toca el dominio)**
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com) → **Compute → Workers & Pages → Create application → Import a repository** → este repo.
+2. Nombre `juandelagua-web` (debe ser igual al de `cloudflare.config.ts`). Build command `npx cf build`. Deploy command `npx cf deploy --prebuilt`.
+3. Al terminar, el sitio queda en `juandelagua-web.<tu-cuenta>.workers.dev`.
+4. En el Worker → **Settings → Variables and Secrets**, agrega como tipo **Secret** (las de tipo Text se pierden en cada despliegue):
+   `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` y, si usas captcha, `PUBLIC_TURNSTILE_SITE_KEY`.
+5. Lo que no es secreto (`AUTH_GOOGLE`, `SITE_URL`…) se cambia en `cloudflare.config.ts`.
+
+En la dirección `workers.dev` la comunidad se ve en `/comunidad`, y los correos de registro enlazan al dominio real (`SITE_URL`).
+
+**2. Pasar el dominio**
+
+1. En Cloudflare → DNS, anota y borra los registros `A`/`CNAME` de `juandelagua.com`, `www` y `comunidad` que apuntan al VPS. **No toques los de correo** (MX, SPF, DKIM).
+2. Descomenta `domains` en `cloudflare.config.ts` y publica.
+3. Revisa portada, blog, ingreso y comunidad. Para volver atrás: vuelve a comentar `domains`, publica, quita los dominios en el Worker → **Settings → Domains & Routes** y restaura los registros anotados.
+4. Cuando todo esté estable, detén la app en EasyPanel.
+
+**Probar en tu PC:** crea `.dev.vars` con las claves de Supabase, y luego `npm run cf:build` y `npm run cf:preview`.
+
+**Diferencias con EasyPanel**
+
+- Plan gratuito: 100.000 peticiones al día y 10 ms de CPU por petición. Si el blog o la comunidad muestran errores 1102, hay que pasar al plan Workers Paid.
+- Memoria: 128 MB por instancia. Subir recursos cercanos a 50 MB puede fallar; para archivos grandes conviene usar un link externo.
+- El límite de intentos (`rateLimit` en `src/lib/http.ts`) vive en la memoria de cada instancia, así que es menos estricto. Conviene activar Turnstile.
+- El aviso a IndexNow de las páginas de marketing (`deploy/indexnow.mjs`) solo corre en EasyPanel. El de los artículos del blog funciona en ambos.
 
 ## Pendiente
 

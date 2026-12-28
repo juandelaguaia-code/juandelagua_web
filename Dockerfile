@@ -13,7 +13,7 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY deploy/indexnow.mjs deploy/blog-worker.mjs deploy/server.mjs ./deploy/
+COPY deploy/indexnow.mjs deploy/blog-worker.mjs deploy/blog-notify.mjs deploy/hosts.mjs deploy/server.mjs ./deploy/
 USER node
 EXPOSE 4321
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:4321/ >/dev/null || exit 1

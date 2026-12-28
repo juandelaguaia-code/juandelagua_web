@@ -13,18 +13,12 @@ const { handler } = await import('../dist/server/entry.mjs');
 import http from 'node:http';
 import fs from 'node:fs';
 import compression from 'compression';
+import { resolveHost } from './hosts.mjs';
 
 const PORT = Number(process.env.PORT ?? 4321);
 const HOST = process.env.HOST ?? '0.0.0.0';
 const SITE = (process.env.SITE_URL ?? 'https://juandelagua.com').replace(/\/$/, '');
 const COMMUNITY_HOST = process.env.COMMUNITY_HOST ?? 'comunidad.juandelagua.com';
-const MAIN_HOSTS = new Set([new URL(SITE).host, `www.${new URL(SITE).host}`]);
-
-// Rutas que funcionan igual en los dos dominios
-const SHARED = [/^\/_astro\//, /^\/api\//, /^\/auth\//, /^\/(entrar|registro|recuperar|restablecer|salir)$/, /^\/cuenta(\/|$)/,
-  /^\/(favicon\.svg|apple-touch-icon\.png|og\.jpg|robots\.txt|[0-9a-f]{32}\.txt)$/];
-// Secciones propias de la comunidad (en el subdominio van sin el prefijo /comunidad)
-const COMMUNITY = /^\/($|ingreso|feed|p\/|cursos|calendario|miembros|ranking|u\/|notificaciones|admin|recursos)/;
 
 // Con build.format 'file', una página con subpáginas (p. ej. /ofertas y /ofertas/webs) genera ofertas.html
 // y la carpeta ofertas/. El servidor estático de Astro ve la carpeta y responde 404: aquí se sirve el .html.
@@ -66,16 +60,11 @@ function route(req, res) {
   const url = new URL(req.url ?? '/', 'http://x');
   const path = url.pathname;
 
-  if (host === COMMUNITY_HOST) {
-    // Links antiguos con prefijo: /comunidad/feed → /feed
-    if (path === '/comunidad' || path.startsWith('/comunidad/')) return redirect(res, (path.slice('/comunidad'.length) || '/') + url.search);
-    if (!SHARED.some((r) => r.test(path))) {
-      if (!COMMUNITY.test(path)) return redirect(res, SITE + path + url.search);
-      req.url = (path === '/' ? '/comunidad' : `/comunidad${path}`) + url.search;
-    }
+  const to = resolveHost({ host, path, search: url.search, site: SITE, communityHost: COMMUNITY_HOST });
+  if ('redirect' in to) return redirect(res, to.redirect);
+  if (to.community) {
+    if (to.path !== path) req.url = to.path + url.search;
     req.headers['x-jda-community'] = '1';
-  } else if (MAIN_HOSTS.has(host) && (path === '/comunidad' || path.startsWith('/comunidad/'))) {
-    return redirect(res, `https://${COMMUNITY_HOST}${path.slice('/comunidad'.length) || '/'}${url.search}`);
   } else {
     delete req.headers['x-jda-community'];
     if (pageWithFolder(path)) req.url = `${path}.html${url.search}`;

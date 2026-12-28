@@ -74,7 +74,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
         ctx.locals.profile = profile ?? null;
         // "En línea": se actualiza como máximo cada 5 minutos
         if (profile && (!profile.last_seen_at || Date.now() - +new Date(profile.last_seen_at) > 5 * 60_000)) {
-          void supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', profile.id).then(() => {});
+          const seen = Promise.resolve(supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', profile.id)).then(() => {}, () => {});
+          // En Cloudflare lo pendiente se cancela al responder, salvo que se registre con waitUntil
+          ctx.locals.cfContext?.waitUntil(seen);
         }
       }
     }

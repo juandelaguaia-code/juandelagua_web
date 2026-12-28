@@ -2,6 +2,11 @@
 import { defineConfig, envField } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import node from '@astrojs/node';
+import cloudflare from '@astrojs/cloudflare';
+
+// Dos destinos: servidor Node (EasyPanel y desarrollo local, por defecto) o Cloudflare Workers.
+// WORKERS_CI la define Cloudflare cuando construye desde GitHub; en tu PC se usa `npm run cf:build`.
+const toCloudflare = process.env.DEPLOY_TARGET === 'cloudflare' || Boolean(process.env.WORKERS_CI);
 
 // Rutas que corren en el servidor (no se incluyen en el sitemap estático; el blog tiene su propio sitemap)
 const PRIVATE = ['/404', '/api/', '/comunidad/', '/admin', '/cuenta', '/entrar', '/registro', '/recuperar', '/restablecer', '/salir', '/auth/', '/blog'];
@@ -16,7 +21,11 @@ export default defineConfig({
   // corren en el servidor Node: cada una declara `export const prerender = false`.
   output: 'static',
   // deploy/server.mjs arranca este servidor y agrega el subdominio de la comunidad. Límite de subida: 60 MB.
-  adapter: node({ mode: 'standalone', bodySizeLimit: 60 * 1024 * 1024 }),
+  adapter: toCloudflare
+    ? cloudflare({ imageService: 'compile', prerenderEnvironment: 'node' })
+    : node({ mode: 'standalone', bodySizeLimit: 60 * 1024 * 1024 }),
+  // No se usan las sesiones de Astro (la sesión es de Supabase, en cookies)
+  session: false,
   security: {
     // Protección CSRF: rechaza formularios POST de otro origen
     checkOrigin: true,

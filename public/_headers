@@ -1,0 +1,5 @@
+# Caché en Cloudflare (en EasyPanel la define deploy/server.mjs). /_astro/* lo agrega el adaptador.
+/videos/*
+  Cache-Control: public, max-age=604800
+/fondo/*
+  Cache-Control: public, max-age=604800
