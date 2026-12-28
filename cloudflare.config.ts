@@ -16,9 +16,9 @@ export default defineConfig({
     compatibilityDate: '2026-12-01',
     entrypoint: './deploy/worker.ts',
 
-    // Paso final de la migración: al descomentar esto y desplegar, Cloudflare pasa a atender el dominio
-    // en lugar del VPS. Hacerlo solo cuando la versión de prueba (*.workers.dev) esté revisada.
-    // domains: ['juandelagua.com', 'www.juandelagua.com', 'comunidad.juandelagua.com'],
+    // Cloudflare crea los registros DNS y los certificados de estos dominios al desplegar.
+    // Si ya existe un registro A/CNAME con el mismo nombre, hay que borrarlo antes en la zona.
+    domains: ['juandelagua.com', 'www.juandelagua.com', 'comunidad.juandelagua.com'],
 
     assets: {
       // /ofertas entrega ofertas.html (URLs sin .html ni barra final)

@@ -167,23 +167,20 @@ docker run --rm -p 8080:4321 --env-file .env juandelagua-web   # http://localhos
 El mismo repo sirve para los dos destinos. En Cloudflare la entrada es `deploy/worker.ts` y la configuración `cloudflare.config.ts`;
 el reparto entre dominio principal y comunidad (`deploy/hosts.mjs`) y el aviso de artículos (`deploy/blog-notify.mjs`) son compartidos.
 
-**1. Versión de prueba (no toca el dominio)**
+**1. Conectar el repo**
 
 1. [dash.cloudflare.com](https://dash.cloudflare.com) → **Compute → Workers & Pages → Create application → Import a repository** → este repo.
 2. Nombre `juandelagua-web` (debe ser igual al de `cloudflare.config.ts`). Build command `npx cf build`. Deploy command `npx cf deploy --prebuilt`.
-3. Al terminar, el sitio queda en `juandelagua-web.<tu-cuenta>.workers.dev`.
+3. Al terminar, el sitio queda en los dominios de `domains` (`cloudflare.config.ts`) y cada push a `main` publica solo.
 4. En el Worker → **Settings → Variables and Secrets**, agrega como tipo **Secret** (las de tipo Text se pierden en cada despliegue):
    `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` y, si usas captcha, `PUBLIC_TURNSTILE_SITE_KEY`.
 5. Lo que no es secreto (`AUTH_GOOGLE`, `SITE_URL`…) se cambia en `cloudflare.config.ts`.
 
-En la dirección `workers.dev` la comunidad se ve en `/comunidad`, y los correos de registro enlazan al dominio real (`SITE_URL`).
+**2. Dominio**
 
-**2. Pasar el dominio**
-
-1. En Cloudflare → DNS, anota y borra los registros `A`/`CNAME` de `juandelagua.com`, `www` y `comunidad` que apuntan al VPS. **No toques los de correo** (MX, SPF, DKIM).
-2. Descomenta `domains` en `cloudflare.config.ts` y publica.
-3. Revisa portada, blog, ingreso y comunidad. Para volver atrás: vuelve a comentar `domains`, publica, quita los dominios en el Worker → **Settings → Domains & Routes** y restaura los registros anotados.
-4. Cuando todo esté estable, detén la app en EasyPanel.
+`juandelagua.com` debe estar como zona en la misma cuenta de Cloudflare, sin registros `A`/`CNAME` para `juandelagua.com`, `www` ni `comunidad`:
+Cloudflare los crea al desplegar. Los de correo (MX, SPF, DKIM) no se tocan. En Supabase → Authentication → URL Configuration deben estar
+`https://juandelagua.com/**` y `https://comunidad.juandelagua.com/**` como Redirect URLs.
 
 **Probar en tu PC:** crea `.dev.vars` con las claves de Supabase, y luego `npm run cf:build` y `npm run cf:preview`.
 
